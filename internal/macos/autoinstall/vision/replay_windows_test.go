@@ -146,8 +146,10 @@ func TestLocalLocatorLiveReplayBlueButtonAndSmallMenuBar(t *testing.T) {
 	elapsed := time.Since(start)
 	t.Logf("Replay menu_bar=%q buttons=%+v total=%v", barScan.Text, buttons, elapsed)
 
-	if !strings.Contains(strings.ToLower(barScan.Text), "utilities") {
-		t.Fatalf("2x upscaled menu_bar OCR missed 'Utilities': got %q", barScan.Text)
+	// Windows OCR can confuse lowercase l with uppercase I. Check the same
+	// matching path used by the Recovery runner against the detected line.
+	if _, _, ok := rules.FindHit(barScan.Lines, []string{"Utilities"}, true); !ok {
+		t.Fatalf("menu_bar OCR could not locate Utilities: got %q", barScan.Text)
 	}
 	if len(buttons) != 1 {
 		t.Fatalf("expected 1 blue button in action_bar, got %+v", buttons)

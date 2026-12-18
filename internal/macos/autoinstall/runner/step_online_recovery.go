@@ -11,10 +11,10 @@ import (
 
 var (
 	recoveryReinstallLabels = []string{"Reinstall macOS", "重新安装 macOS", "重新安裝 macOS", "macOSを再インストール"}
-	onlineContinueLabels   = []string{"Continue", "继续", "繼續", "続ける"}
-	onlineAgreeLabels      = []string{"Agree", "同意", "同意する", "同意します"}
-	onlineInstallLabels    = []string{"Install", "安装", "安裝", "インストール"}
-	macintoshHDLabels      = []string{"Macintosh HD"}
+	onlineContinueLabels    = []string{"Continue", "继续", "繼續", "続ける"}
+	onlineAgreeLabels       = []string{"Agree", "同意", "同意する", "同意します"}
+	onlineInstallLabels     = []string{"Install", "安装", "安裝", "インストール"}
+	macintoshHDLabels       = []string{"Macintosh HD"}
 )
 
 // stepOnlineRecoveryInstaller handles the no-REIMSHELP Recovery path. Commands

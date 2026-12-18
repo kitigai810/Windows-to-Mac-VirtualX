@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,26 +25,39 @@ const (
 	osRecoveryUserAgent = "InternetRecovery/1.0"
 )
 
-// OnlineRelease describes one macOS recovery image offered by Apple's
-// osrecovery service (as returned by `reims-util --json online-installer list`).
+// OnlineRelease describes a supported macOS Recovery image from Apple.
 type OnlineRelease struct {
 	Name    string `json:"name"`
 	Slug    string `json:"slug"`
 	BoardID string `json:"board_id"`
+	Major   int    `json:"major"`
 }
 
-// builtinOnlineReleases mirrors reims-util's built-in recovery board-id catalog
-// so board-id lookup works even if `online-installer list` is unavailable.
+// Board IDs are from OpenCorePkg's macrecovery boards.json.
 var builtinOnlineReleases = []OnlineRelease{
-	{Name: "macOS Tahoe 26", Slug: "tahoe", BoardID: "Mac-CFF7D910A743CAAF"},
-	{Name: "macOS Sequoia 15", Slug: "sequoia", BoardID: "Mac-7BA5B2D9E42DDD94"},
-	{Name: "macOS Sonoma 14", Slug: "sonoma", BoardID: "Mac-827FAC58A8FDFA22"},
-	{Name: "macOS Ventura 13", Slug: "ventura", BoardID: "Mac-B4831CEBD52A0C4C"},
-	{Name: "macOS Monterey 12", Slug: "monterey", BoardID: "Mac-E43C1C25D4880AD6"},
-	{Name: "macOS Big Sur 11", Slug: "big-sur", BoardID: "Mac-2BD1B31983FE1663"},
-	{Name: "macOS Catalina 10.15", Slug: "catalina", BoardID: "Mac-00BE6ED71E35EB86"},
-	{Name: "macOS Mojave 10.14", Slug: "mojave", BoardID: "Mac-7BA5B2DFE22DDD8C"},
-	{Name: "macOS High Sierra 10.13", Slug: "high-sierra", BoardID: "Mac-7BA5B2D9E42DDD94"},
+	{Name: "macOS Tahoe 26", Slug: "tahoe", BoardID: "Mac-CFF7D910A743CAAF", Major: 26},
+	{Name: "macOS Sequoia 15", Slug: "sequoia", BoardID: "Mac-7BA5B2D9E42DDD94", Major: 15},
+	{Name: "macOS Sonoma 14", Slug: "sonoma", BoardID: "Mac-827FAC58A8FDFA22", Major: 14},
+	{Name: "macOS Ventura 13", Slug: "ventura", BoardID: "Mac-B4831CEBD52A0C4C", Major: 13},
+	{Name: "macOS Monterey 12", Slug: "monterey", BoardID: "Mac-E43C1C25D4880AD6", Major: 12},
+	{Name: "macOS Big Sur 11", Slug: "big-sur", BoardID: "Mac-2BD1B31983FE1663", Major: 11},
+}
+
+// ListOnlineReleases returns the supported major Recovery releases.
+func ListOnlineReleases() []OnlineRelease {
+	return append([]OnlineRelease(nil), builtinOnlineReleases...)
+}
+
+func onlineReleaseMajor(r OnlineRelease) int {
+	if r.Major != 0 {
+		return r.Major
+	}
+	fields := strings.Fields(r.Name)
+	if len(fields) == 0 {
+		return 0
+	}
+	major, _ := strconv.Atoi(fields[len(fields)-1])
+	return major
 }
 
 type recoveryAsset struct {
@@ -52,17 +65,6 @@ type recoveryAsset struct {
 	AssetToken   string
 	ChunklistURL string
 	ChunkToken   string
-}
-
-func (c *Client) listOnlineReleases(ctx context.Context) []OnlineRelease {
-	raw, err := c.run(ctx, nil, "online-installer", "list")
-	if err == nil {
-		var list []OnlineRelease
-		if json.Unmarshal(raw, &list) == nil && len(list) > 0 {
-			return list
-		}
-	}
-	return builtinOnlineReleases
 }
 
 func resolveOnlineRelease(list []OnlineRelease, query string) (OnlineRelease, bool) {
@@ -80,6 +82,10 @@ func resolveOnlineRelease(list []OnlineRelease, query string) (OnlineRelease, bo
 		major = major[:dot]
 	}
 	for _, r := range list {
+		m := onlineReleaseMajor(r)
+		if m != 11 && m != 12 && m != 13 && m != 14 && m != 15 && m != 26 {
+			continue
+		}
 		slug := strings.ToLower(r.Slug)
 		name := strings.ToLower(r.Name)
 		fields := strings.Fields(name)
@@ -96,8 +102,8 @@ func resolveOnlineRelease(list []OnlineRelease, query string) (OnlineRelease, bo
 }
 
 func onlineImageFilename(r OnlineRelease) string {
-	// "macOS Tahoe 26" -> "macOS-Tahoe-online-installer.dmg"
-	// "macOS Big Sur 11" -> "macOS-Big-Sur-online-installer.dmg"
+	// "macOS Tahoe 26" -> "macOS-Tahoe-26-online-installer.dmg"
+	// "macOS Big Sur 11" -> "macOS-Big-Sur-11-online-installer.dmg"
 	parts := strings.Fields(strings.TrimSpace(r.Name))
 	if len(parts) >= 3 && strings.EqualFold(parts[0], "macOS") {
 		parts = parts[1 : len(parts)-1]
@@ -108,7 +114,7 @@ func onlineImageFilename(r OnlineRelease) string {
 	if name == "" {
 		name = strings.ToUpper(r.Slug[:1]) + r.Slug[1:]
 	}
-	return fmt.Sprintf("macOS-%s-online-installer.dmg", name)
+	return fmt.Sprintf("macOS-%s-%d-online-installer.dmg", name, onlineReleaseMajor(r))
 }
 
 func randUpperHex(nBytes int) string {
@@ -309,7 +315,7 @@ func fetchMatchingRecoveryAsset(ctx context.Context, client *http.Client, baseUR
 			lastErr = err
 			continue
 		}
-		if len(expectedChunklist) == 0 || asset.ChunklistURL == "" {
+		if len(expectedChunklist) == 0 {
 			return asset, osType, nil
 		}
 		cuBytes, cuErr := fetchRecoveryChunklist(ctx, client, asset)
@@ -328,100 +334,70 @@ func fetchMatchingRecoveryAsset(ctx context.Context, client *http.Client, baseUR
 	return nil, "", lastErr
 }
 
-// downloadOnlineAccelerated downloads Apple's online recovery BaseSystem.dmg
-// using the active multi-connection downloader plugin and verifies every chunk
-// against Apple's BaseSystem.chunklist (CNKL).
-func (c *Client) downloadOnlineAccelerated(ctx context.Context, version string, prov downloader.Provider, onUpdate func(Update)) (*Result, bool, error) {
-	releases := c.listOnlineReleases(ctx)
-	rel, ok := resolveOnlineRelease(releases, version)
-	if !ok || rel.BoardID == "" {
-		return nil, false, nil
-	}
+func (c *Client) downloadOnlineDirect(ctx context.Context, rel OnlineRelease, onUpdate func(Update)) (*Result, error) {
 	finalPath := filepath.Join(c.InstallersDir, onlineImageFilename(rel))
-	if st, err := os.Stat(finalPath); err == nil && st.Size() > 100<<20 {
-		// Already downloaded completely; let reims-util verify and return.
-		return nil, false, nil
-	}
-
-	httpClient := newDirectRecoveryHTTPClient()
+	client := newDirectRecoveryHTTPClient()
 	osType := recoveryOSTypeForBoard(rel.Slug)
-	step := fmt.Sprintf("contacting Apple recovery for %s", rel.Name)
-	onUpdate(Update{Kind: KindStep, Message: step, Step: step, Percent: -1})
-
-	asset, err := fetchRecoveryAsset(ctx, httpClient, osRecoveryBaseURL, rel.BoardID, osType)
+	asset, err := fetchRecoveryAsset(ctx, client, osRecoveryBaseURL, rel.BoardID, osType)
+	// Apple may return a different major release for the alternate OS type.
+	// A failed request must not silently download an image under the wrong name.
 	if err != nil {
-		alt := "latest"
-		if osType == "latest" {
-			alt = "default"
+		return nil, err
+	}
+	chunkBytes, err := fetchRecoveryChunklist(ctx, client, asset)
+	if err != nil {
+		return nil, err
+	}
+	chunklist, err := parseSignedRecoveryChunklist(chunkBytes)
+	if err != nil {
+		return nil, err
+	}
+	if st, statErr := os.Stat(finalPath); statErr == nil && st.Size() == chunklist.TotalSize {
+		if err = verifyRecoveryImage(ctx, finalPath, chunklist); err == nil {
+			return &Result{Image: finalPath, Version: strconv.Itoa(rel.Major)}, nil
 		}
-		asset, err = fetchRecoveryAsset(ctx, httpClient, osRecoveryBaseURL, rel.BoardID, alt)
-		osType = alt
+		_ = os.Remove(finalPath)
 	}
-	if err != nil {
-		if ctx.Err() != nil {
-			return nil, true, ctx.Err()
-		}
-		return nil, false, nil
-	}
-	clBytes, err := fetchRecoveryChunklist(ctx, httpClient, asset)
-	if err != nil {
-		if ctx.Err() != nil {
-			return nil, true, ctx.Err()
-		}
-		return nil, false, nil
-	}
-	cl, err := parseSignedRecoveryChunklist(clBytes)
-	if err != nil {
-		return nil, true, err
-	}
-
 	partPath := finalPath + ".part"
-	dlStep := fmt.Sprintf("downloading %s recovery (%s)", rel.Name, prov.ID())
-	onUpdate(Update{Kind: KindStep, Message: dlStep, Step: dlStep, Percent: -1})
-
-	dlErr := prov.Download(ctx, downloader.Request{
-		URL:                 asset.AssetURL,
-		DestPath:            partPath,
-		ExpectedSize:        cl.TotalSize,
-		IntegrityBytes:      clBytes,
-		Headers:             recoveryHeaders(asset.AssetToken),
-		Resume:              true,
-		DirectHint:          true,
-		SameOriginRedirects: true,
+	step := fmt.Sprintf("downloading %s Recovery DMG", rel.Name)
+	onUpdate(Update{Kind: KindStep, Step: step, Message: step, Percent: -1})
+	request := downloader.Request{URL: asset.AssetURL, DestPath: partPath, ExpectedSize: chunklist.TotalSize, IntegrityBytes: chunkBytes, Headers: recoveryHeaders(asset.AssetToken), Resume: true, DirectHint: true, SameOriginRedirects: true,
 		RefreshHeaders: func(rctx context.Context) (map[string]string, error) {
-			fresh, rerr := fetchRecoveryAsset(rctx, httpClient, osRecoveryBaseURL, rel.BoardID, osType)
-			if rerr != nil {
-				return nil, rerr
+			fresh, ferr := fetchRecoveryAsset(rctx, client, osRecoveryBaseURL, rel.BoardID, osType)
+			if ferr != nil {
+				return nil, ferr
 			}
 			return recoveryHeaders(fresh.AssetToken), nil
 		},
-	}, func(p downloader.Progress) {
-		onUpdate(Update{
-			Kind:    KindProgress,
-			Step:    dlStep,
-			Done:    p.Done,
-			Total:   p.Total,
-			Percent: percentOf(p.Done, p.Total),
-		})
-	})
-	if dlErr != nil {
-		if ctx.Err() != nil {
-			return nil, true, ctx.Err()
-		}
-		onUpdate(Update{Kind: KindNote, Message: fmt.Sprintf("Downloader plugin %s failed for recovery (%v); falling back to reims-util", prov.ID(), dlErr), Percent: -1})
-		return nil, false, nil
 	}
-
-	if err := verifyRecoveryImage(ctx, partPath, cl); err != nil {
-		return nil, true, err
+	progress := func(p downloader.Progress) {
+		onUpdate(Update{Kind: KindProgress, Step: step, Done: p.Done, Total: p.Total, Percent: percentOf(p.Done, p.Total)})
+	}
+	var dlErr error
+	var provider downloader.Provider
+	if c.Downloader != nil {
+		provider = c.Downloader()
+	}
+	if provider != nil {
+		dlErr = provider.Download(ctx, request, progress)
+	}
+	if dlErr != nil && ctx.Err() == nil {
+		onUpdate(Update{Kind: KindNote, Message: "Accelerated download failed; retrying with the built-in downloader: " + dlErr.Error(), Percent: -1})
+	}
+	if dlErr != nil || provider == nil {
+		builtIn := downloader.NewParallelDownloader(func() downloader.ParallelOptions {
+			return downloader.ParallelOptions{Connections: 4, ProxyMode: downloader.ProxyModeSystem, StallTimeout: 30 * time.Second, MaxRetries: 5}
+		})
+		dlErr = builtIn.Download(ctx, request, progress)
+	}
+	if dlErr != nil {
+		return nil, dlErr
+	}
+	if err := verifyRecoveryImage(ctx, partPath, chunklist); err != nil {
+		return nil, err
 	}
 	if err := os.Rename(partPath, finalPath); err != nil {
-		return nil, true, err
+		return nil, err
 	}
-	parts := strings.Fields(rel.Name)
-	ver := ""
-	if len(parts) > 0 {
-		ver = parts[len(parts)-1]
-	}
-	return &Result{Image: finalPath, Version: ver}, true, nil
+	return &Result{Image: finalPath, Version: strconv.Itoa(rel.Major)}, nil
 }

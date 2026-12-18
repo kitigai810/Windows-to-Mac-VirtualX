@@ -12,6 +12,7 @@ type Locale string
 const (
 	Auto Locale = "auto"
 	ZhCN Locale = "zh-CN"
+	JaJP Locale = "ja-JP"
 	EnUS Locale = "en-US"
 	EnXA Locale = "en-XA" // Developer/QA pseudo-locale (accented + expanded + ⟦...⟧)
 )
@@ -158,6 +159,8 @@ func ParseLocale(raw string) (Locale, bool) {
 		return ZhCN, true
 	case "en", "en-us":
 		return EnUS, true
+	case "ja", "ja-jp":
+		return JaJP, true
 	case "en-xa", "qps-ploc":
 		return EnXA, true
 	}
@@ -219,6 +222,9 @@ func DefaultFallback(loc Locale) Locale {
 	if primarySubtag(string(loc)) == "zh" {
 		return ZhCN
 	}
+	if primarySubtag(string(loc)) == "ja" {
+		return JaJP
+	}
 	return EnUS
 }
 
@@ -236,6 +242,8 @@ func Normalize(raw string) Locale {
 	switch {
 	case strings.HasPrefix(s, "zh"):
 		return ZhCN
+	case strings.HasPrefix(s, "ja"):
+		return JaJP
 	case strings.HasPrefix(s, "en-xa"), strings.HasPrefix(s, "qps-ploc"):
 		return EnXA
 	case strings.HasPrefix(s, "en"):
@@ -299,13 +307,13 @@ func EffectiveLocale(pref Locale) Locale {
 		target = DetectOSLocaleTag()
 	}
 
-	if target == ZhCN || target == EnUS || target == EnXA {
+	if target == ZhCN || target == JaJP || target == EnUS || target == EnXA {
 		return target
 	}
 	chain := FallbackChain(target)
 	pluginCatalogMu.RLock()
 	for _, cand := range chain {
-		if cand == ZhCN || cand == EnUS || cand == EnXA {
+		if cand == ZhCN || cand == JaJP || cand == EnUS || cand == EnXA {
 			pluginCatalogMu.RUnlock()
 			return cand
 		}
@@ -344,9 +352,11 @@ func FallbackChain(loc Locale) []Locale {
 
 	out := make([]Locale, 0, maxHops)
 	seen := make(map[Locale]struct{}, maxHops)
-	anchors := [2]Locale{EnUS, ZhCN}
+	anchors := []Locale{EnUS, ZhCN}
 	if primarySubtag(string(start)) == "zh" {
-		anchors = [2]Locale{ZhCN, EnUS}
+		anchors = []Locale{ZhCN, EnUS}
+	} else if primarySubtag(string(start)) == "ja" {
+		anchors = []Locale{JaJP, EnUS, ZhCN}
 	}
 	addWithLimit := func(cand Locale, limit int) {
 		if cand == "" || cand == Auto || len(out) >= limit {

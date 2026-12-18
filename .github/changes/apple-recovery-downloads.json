@@ -1,0 +1,7 @@
+{
+  "group": "improvements",
+  "order": 12,
+  "authors": ["Nwflower"],
+  "zh": "在线 Recovery 下载直接使用 Apple 服务，支持 macOS 11、12、13、14、15 和 26，并验证 Apple 签名的分块清单。下载失败时不会自动切换到其他 macOS 版本。",
+  "en": "Online Recovery downloads now use Apple's service for macOS 11, 12, 13, 14, 15 and 26 and verify Apple-signed chunklists. Failed requests no longer silently switch to another macOS release."
+}

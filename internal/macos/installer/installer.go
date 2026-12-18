@@ -29,6 +29,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -98,13 +99,6 @@ type offlineResult struct {
 		Version string `json:"version"`
 		Build   string `json:"build"`
 	} `json:"installer"`
-}
-
-// onlineResult is the done event's result for online-installer
-// (reims_util.rs:228-231, 273-277).
-type onlineResult struct {
-	Title string `json:"title"`
-	Image string `json:"image"`
 }
 
 // ErrUtilFailed wraps a reims-util run that ended without a done event.
@@ -233,8 +227,7 @@ func (c *Client) DownloadOffline(ctx context.Context, version string, onUpdate f
 }
 
 // DownloadOnline downloads Apple's ~1 GB online recovery image (BaseSystem.dmg)
-// via `reims-util online-installer <version> -o <InstallersDir>` (upstream
-// 3731afd reims_util.rs:246-278), resuming or reusing an existing download.
+// directly from Apple, resuming or reusing a verified existing download.
 func (c *Client) DownloadOnline(ctx context.Context, version string, onUpdate func(Update)) (*Result, error) {
 	v := strings.TrimSpace(version)
 	if v == "" {
@@ -242,6 +235,11 @@ func (c *Client) DownloadOnline(ctx context.Context, version string, onUpdate fu
 	}
 	if strings.EqualFold(v, "list") {
 		return nil, errors.New("give the macOS release to download, such as tahoe, 26 or latest")
+	}
+	releases := ListOnlineReleases()
+	release, supported := resolveOnlineRelease(releases, v)
+	if !supported {
+		return nil, fmt.Errorf("unsupported online macOS release %q; choose 11, 12, 13, 14, 15, or 26", v)
 	}
 	if onUpdate == nil {
 		onUpdate = func(Update) {}
@@ -255,29 +253,7 @@ func (c *Client) DownloadOnline(ctx context.Context, version string, onUpdate fu
 	}
 	defer unlock()
 
-	if c.Downloader != nil {
-		if prov := c.Downloader(); prov != nil {
-			res, handled, aerr := c.downloadOnlineAccelerated(ctx, v, prov, onUpdate)
-			if handled {
-				return res, aerr
-			}
-		}
-	}
-
-	raw, err := c.run(ctx, onUpdate, "online-installer", v, "-o", c.InstallersDir)
-	if err != nil {
-		return nil, err
-	}
-	var r onlineResult
-	if err := json.Unmarshal(raw, &r); err != nil {
-		return nil, fmt.Errorf("read reims-util's result: %w", err)
-	}
-	parts := strings.Fields(r.Title)
-	ver := ""
-	if len(parts) > 0 {
-		ver = parts[len(parts)-1]
-	}
-	return &Result{Image: r.Image, Version: ver}, nil
+	return c.downloadOnlineDirect(ctx, release, onUpdate)
 }
 
 // WaitingNote is reported once while another download holds the installers
@@ -344,7 +320,7 @@ type Cached struct {
 	Kind    string `json:"kind"` // offline | online | ipsw | other
 	Partial bool   `json:"partial"`
 	Title   string `json:"title,omitempty"`   // "macOS Tahoe"
-	Version string `json:"version,omitempty"` // "26.6.2"
+	Version string `json:"version,omitempty"` // offline point release or online major
 	Build   string `json:"build,omitempty"`   // "25G83"
 }
 
@@ -404,8 +380,38 @@ func Describe(name string) Cached {
 			return c
 		}
 		if n, ok := strings.CutSuffix(n, "-online-installer.dmg"); ok {
+			parts := strings.Split(n, "-")
+			if len(parts) == 1 {
+				c.Kind = "online"
+				c.Title = "macOS " + parts[0]
+				return c
+			}
+			if len(parts) < 2 {
+				return c
+			}
+			last := len(parts) - 1
+			major, err := strconv.Atoi(parts[last])
+			if err == nil {
+				c.Version = strconv.Itoa(major)
+				last--
+			}
+			if last == 0 {
+				if c.Version == "" {
+					c.Kind = "online"
+					c.Title = "macOS " + parts[0]
+					return c
+				}
+			}
+			if last == 1 && c.Version == "" {
+				c.Kind = "online"
+				c.Title = "macOS " + strings.Join(parts[:2], " ")
+				return c
+			}
+			if last < 0 {
+				return c
+			}
 			c.Kind = "online"
-			c.Title = "macOS " + strings.ReplaceAll(n, "-", " ")
+			c.Title = "macOS " + strings.Join(parts[:last+1], " ")
 			return c
 		}
 	}

@@ -8,7 +8,6 @@ import (
 
 	"github.com/Nwflower/reims-go/internal/host"
 	"github.com/Nwflower/reims-go/internal/i18n"
-	"github.com/Nwflower/reims-go/internal/macos/opencore"
 	"github.com/Nwflower/reims-go/internal/vmstart"
 )
 
@@ -131,7 +130,7 @@ func BuildCreatePlan(in CreatePlanInput) (CreatePlan, error) {
 		AutoResolution:  autoResolution,
 		NetworkMode:     networkMode,
 		Network:         network,
-		GuestLang:       opencore.DefaultGuestLangForHostOS(),
+		GuestLang:       "ja:0",
 		Displays:        1,
 		Borderless:      false,
 		Audio:           true,

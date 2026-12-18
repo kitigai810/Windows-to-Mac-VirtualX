@@ -308,7 +308,7 @@ export const WizardSummaryStep: React.FC<Props> = ({
                     <AutoInstallOCRStatusRow
                       locale={locale}
                       provider={autoInstaller}
-                      guestLang={opts.guest_lang || 'zh-Hans:0'}
+                      guestLang={opts.guest_lang || 'ja:0'}
                     />
                   )}
                 </>
@@ -331,7 +331,7 @@ export const WizardSummaryStep: React.FC<Props> = ({
                   showPluginFields={!!autoInstaller && autoDraft.autoInstall}
                   showOCRRow={false}
                   showGuestToolsOption={true}
-                  guestLang={opts.guest_lang || 'zh-Hans:0'}
+                  guestLang={opts.guest_lang || 'ja:0'}
                   draft={autoDraft}
                   onChange={onAutoDraft}
                 />

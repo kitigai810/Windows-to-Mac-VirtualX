@@ -195,6 +195,7 @@ func TestDescribeNamesLikeReimsCtl(t *testing.T) {
 	cases := map[string]Cached{
 		"macOS-Tahoe-26.6.2-25G83-offline-installer.img":      {Kind: "offline", Title: "macOS Tahoe", Version: "26.6.2", Build: "25G83"},
 		"macOS-Big-Sur-11.7.10-20G1427-offline-installer.img": {Kind: "offline", Title: "macOS Big Sur", Version: "11.7.10", Build: "20G1427"},
+		"macOS-Tahoe-26-online-installer.dmg":                 {Kind: "online", Title: "macOS Tahoe", Version: "26"},
 		"macOS-Tahoe-online-installer.dmg":                    {Kind: "online", Title: "macOS Tahoe"},
 		"UniversalMac_27.2.1_26B131_Restore.ipsw.part":        {Kind: "ipsw", Title: "macOS", Version: "27.2.1", Build: "26B131", Partial: true},
 		"notes.txt": {Kind: "other"},
@@ -212,7 +213,7 @@ func TestListCachedSkipsHiddenFiles(t *testing.T) {
 	c, _ := fakeClient(t, "download")
 	os.MkdirAll(c.InstallersDir, 0o755)
 	os.WriteFile(filepath.Join(c.InstallersDir, ".lock"), nil, 0o644)
-	os.WriteFile(filepath.Join(c.InstallersDir, "macOS-Tahoe-online-installer.dmg"), []byte("abc"), 0o644)
+	os.WriteFile(filepath.Join(c.InstallersDir, "macOS-Tahoe-26-online-installer.dmg"), []byte("abc"), 0o644)
 	os.Mkdir(filepath.Join(c.InstallersDir, "sub"), 0o755)
 	list, err := c.ListCached()
 	if err != nil {
@@ -240,7 +241,7 @@ func TestLockExcludesReimsCtl(t *testing.T) {
 	dataDir := filepath.Join(root, "data", "reims-ctl")
 	inst := filepath.Join(dataDir, "installers")
 	os.MkdirAll(inst, 0o755)
-	name := "macOS-Tahoe-online-installer.dmg"
+	name := "macOS-Tahoe-26-online-installer.dmg"
 	os.WriteFile(filepath.Join(inst, name), []byte("x"), 0o644)
 	env := append(os.Environ(),
 		"REIMS_CTL_DATA_DIR="+dataDir,

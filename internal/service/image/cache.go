@@ -28,7 +28,7 @@ func HasCompleteCached(items []CachedItem, kind, version string) bool {
 				return true
 			}
 		case "online":
-			if !strings.EqualFold(version, "latest") && MatchesOnlineTitle(c.Title, version) {
+			if !strings.EqualFold(version, "latest") && (strings.EqualFold(c.Version, version) || MatchesOnlineTitle(c.Title, version)) {
 				return true
 			}
 		}

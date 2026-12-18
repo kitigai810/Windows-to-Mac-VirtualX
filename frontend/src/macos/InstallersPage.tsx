@@ -6,6 +6,7 @@ import { WordmarkLoader } from '../components/WordmarkLoader'
 import { I18nKey, parseAppError, t } from '../i18n'
 import { macOSMajor } from './macosRelease'
 import { hostCapabilities } from '../lib/hostCapabilities'
+import { isMacOSDriver } from '../lib/endpoints'
 import { matchesRestoreImage, restoreImagePathMissing } from '../lib/restoreImages'
 import {
   ActiveInstallerMatch,
@@ -22,16 +23,19 @@ import {
   taskStopAction,
   taskTitle,
 } from '../lib/tasks'
-import { CachedInstaller, HostReport, Locale, Release, Task } from '../types'
+import { CachedInstaller, HostReport, Locale, Release, Task, VMListItem } from '../types'
 import { Button, IconButton } from '../ui/controls'
+import { PopupSelect } from '../ui/settings'
 import { api } from '../wails'
 import { VersionArt } from './VersionArt'
+import { OnlineRecoveryDialog } from './OnlineRecoveryDialog'
 
 const APPLE_SLA_URL = 'https://www.apple.com/legal/sla'
 
 interface Props {
   locale: Locale
   host: HostReport
+  vms: VMListItem[]
   tasks: Task[]
   refreshSignal?: number
   onBusyChange?: (busy: boolean) => void
@@ -78,12 +82,19 @@ function formatOnlineTitle(version: string): string {
 
 /** macOS image source view provided by the built-in `builtin.images.macos` plugin (v2.5 card layout). */
 export const InstallersPage: React.FC<Props> = ({
-  locale, host, tasks, refreshSignal = 0, onBusyChange, onCreateWithInstaller, onError, onToast,
+  locale, host, vms, tasks, refreshSignal = 0, onBusyChange, onCreateWithInstaller, onError, onToast,
 }) => {
   const tr = (k: I18nKey, v?: Record<string, string | number>) => t(locale, k, v)
   const [cached, setCached] = useState<CachedInstaller[] | null>(null)
   const [cacheError, setCacheError] = useState(false)
   const [releases, setReleases] = useState<Release[] | null>(null)
+  const [onlineReleases, setOnlineReleases] = useState<Array<{name: string; slug: string; board_id: string; major: number}> | null>(null)
+  const [onlineReleasesLoadFailed, setOnlineReleasesLoadFailed] = useState(false)
+  const [onlineVersion, setOnlineVersion] = useState('26')
+  const [onlineDownloadStarted, setOnlineDownloadStarted] = useState(false)
+  const [onlineInstallTarget, setOnlineInstallTarget] = useState('')
+  const [onlineInstallDialogOpen, setOnlineInstallDialogOpen] = useState(false)
+  const [onlineInstallDialogVM, setOnlineInstallDialogVM] = useState('')
   const [releasesErr, setReleasesErr] = useState('')
   const [confirmDelete, setConfirmDelete] = useState('')
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
@@ -94,6 +105,12 @@ export const InstallersPage: React.FC<Props> = ({
   const toggleGroup = (key: string) => {
     setExpandedGroups((prev) => ({ ...prev, [key]: !prev[key] }))
   }
+
+  const stoppedMacOSVMs = vms.filter((vm) => isMacOSDriver(vm.driver_id) && vm.state === 'stopped')
+  const onlineInstallActive = tasks.some((task) => task.kind === 'recovery-download' && task.subject === onlineInstallTarget && task.status === 'running')
+  useEffect(() => {
+    setOnlineInstallTarget((current) => stoppedMacOSVMs.some((vm) => vm.name === current) ? current : (stoppedMacOSVMs[0]?.name ?? ''))
+  }, [vms])
 
   const releaseKind = hostCapabilities(host).provider === 'apple_vz' ? 'ipsw' : 'offline'
   const installerTasks = tasks.filter((task) => isInstallerTask(task) && (releaseKind === 'ipsw') === (taskInstallerKind(task) === 'ipsw'))
@@ -113,12 +130,21 @@ export const InstallersPage: React.FC<Props> = ({
       .then((l) => setReleases(l ?? []))
       .catch((e) => setReleasesErr(parseAppError(e).summary))
   }
+  const loadOnlineReleases = () => {
+    setOnlineReleases(null)
+    setOnlineReleasesLoadFailed(false)
+    api.ListOnlineReleases()
+      .then((items) => setOnlineReleases(items ?? []))
+      .catch(() => { setOnlineReleases([]); setOnlineReleasesLoadFailed(true) })
+  }
   useEffect(() => { loadReleases() }, [])
+  useEffect(() => { loadOnlineReleases() }, [])
   useEffect(() => {
     if (refreshSignal !== lastRefreshRef.current) {
       lastRefreshRef.current = refreshSignal
       loadCached()
       loadReleases()
+      loadOnlineReleases()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshSignal])
@@ -149,6 +175,16 @@ export const InstallersPage: React.FC<Props> = ({
 
   const cancelTask = (task: Task) => {
     api.CancelTask(task.id).catch((e) => onError(tr('failGeneric'), e))
+  }
+
+  const confirmOnlineInstall = () => {
+    const name = onlineInstallDialogVM
+    setOnlineInstallDialogOpen(false)
+    setOnlineInstallDialogVM('')
+    if (!name) return
+    api.DownloadAndAttachOnlineRecovery(name, onlineVersion)
+      .then(() => onToast(tr('toastOnlineRecoveryStarted')))
+      .catch((e) => onError(tr('failAttachInstaller'), e))
   }
 
   const remove = async (name: string) => {
@@ -493,6 +529,44 @@ export const InstallersPage: React.FC<Props> = ({
 
       <section className="section">
         <div className="section-title">{tr('installersAvailable')}</div>
+        {releaseKind !== 'ipsw' && (
+          <article className="release-card v2-release-card">
+            <div className="v2-rel-row">
+              <div className="v2-rel-copy"><strong>{tr('onlineInstallerTitle')}</strong><div className="v2-rel-ver">{tr('onlineInstallerDesc')}</div></div>
+            </div>
+            {onlineReleases === null ? (
+              <div className="v2-rel-ver" role="status">{tr('onlineInstallerLoading')}</div>
+            ) : onlineReleasesLoadFailed ? (
+              <div className="notice notice-error" role="alert">
+                <span className="notice-main"><AlertTriangle size={15} className="notice-icon" aria-hidden="true" /><span>{tr('onlineInstallerLoadFailed')}</span></span>
+                <Button onClick={loadOnlineReleases}>{tr('onlineInstallerRetry')}</Button>
+              </div>
+            ) : onlineReleases.length === 0 ? (
+              <div className="v2-rel-ver" role="status">{tr('onlineInstallerNone')}</div>
+            ) : (
+              <>
+                <div className="v2-rel-row">
+                  <div className="v2-rel-right">
+                    <PopupSelect label={tr('onlineInstallerTitle')} value={onlineVersion} onChange={setOnlineVersion} options={onlineReleases.map((release) => ({ value: String(release.major), label: release.name }))} />
+                    <Button icon={<Download size={14} />} busy={onlineDownloadStarted || activeInstallerTasks.some((task) => taskInstallerKind(task) === 'online' && taskInstallerVersion(task) === onlineVersion)} onClick={() => { setOnlineDownloadStarted(true); api.DownloadInstaller(onlineVersion).catch((e) => onError(tr('failDownload'), e)).finally(() => setOnlineDownloadStarted(false)) }}>{tr('onlineInstallerDownload')}</Button>
+                  </div>
+                </div>
+                <div className="v2-rel-row">
+                  {stoppedMacOSVMs.length > 0 ? (
+                    <>
+                      <div className="field"><span>{tr('onlineInstallerVMLabel')}</span><PopupSelect label={tr('onlineInstallerVMLabel')} value={onlineInstallTarget} onChange={setOnlineInstallTarget} options={stoppedMacOSVMs.map((vm) => ({ value: vm.name, label: vm.name }))} /></div>
+                      <Button variant="primary" busy={onlineInstallActive} disabled={!onlineInstallTarget || onlineInstallActive} onClick={() => { setOnlineInstallDialogVM(onlineInstallTarget); setOnlineInstallDialogOpen(true) }}>
+                        {tr('onlineInstallerInstall')}
+                      </Button>
+                    </>
+                  ) : (
+                    <div className="v2-rel-ver">{tr('onlineInstallerNoStoppedVM')}</div>
+                  )}
+                </div>
+              </>
+            )}
+          </article>
+        )}
         {armHost && (
           <article className="release-card v2-release-card">
             <div className="v2-rel-row">
@@ -601,6 +675,16 @@ export const InstallersPage: React.FC<Props> = ({
           <ExternalLink size={11} aria-hidden="true" />
         </button>
       </footer>
+      {onlineInstallDialogOpen && onlineInstallDialogVM && (
+        <OnlineRecoveryDialog
+          locale={locale}
+          name={onlineInstallDialogVM}
+          version={onlineVersion}
+          onVersionChange={setOnlineVersion}
+          onCancel={() => { setOnlineInstallDialogOpen(false); setOnlineInstallDialogVM('') }}
+          onConfirm={confirmOnlineInstall}
+        />
+      )}
     </div>
   )
 }

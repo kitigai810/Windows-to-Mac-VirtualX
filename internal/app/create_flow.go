@@ -14,7 +14,6 @@ import (
 	"github.com/Nwflower/reims-go/internal/host"
 	"github.com/Nwflower/reims-go/internal/i18n"
 	"github.com/Nwflower/reims-go/internal/macos/installer"
-	"github.com/Nwflower/reims-go/internal/macos/opencore"
 	"github.com/Nwflower/reims-go/internal/macos/reims"
 	"github.com/Nwflower/reims-go/internal/networkmsg"
 	"github.com/Nwflower/reims-go/internal/packetbridge"
@@ -113,7 +112,15 @@ func (a *App) createVMFlow(opts reims.CreateOpts, connectedDisplays func() []hos
 		ic := installer.NewClient(&cfgCopy, *active)
 		ic.Downloader = a.activeDownloader
 		cached, _ := ic.ListCached()
-		if a.tasks.installers.hasActive(dlKind, dlVersion) || !hasCompleteCachedInstaller(cached, dlKind, dlVersion) {
+		mapped := cached
+		if dlKind == "online" {
+			for i := range mapped {
+				if mapped[i].Kind == "online" && mapped[i].Version == "" {
+					mapped[i].Version = inferOnlineReleaseMajor(mapped[i].Title)
+				}
+			}
+		}
+		if a.tasks.installers.hasActive(dlKind, dlVersion) || !hasCompleteCachedInstaller(mapped, dlKind, dlVersion) {
 			res, derr := a.ensureInstallerForTask(ctx, taskID, "vm-create", opts.Name, dlKind, dlVersion, func(dlCtx context.Context, onUpdate func(installer.Update)) (*installer.Result, error) {
 				if dlKind == "offline" {
 					return ic.DownloadOffline(dlCtx, dlVersion, onUpdate)
@@ -235,7 +242,8 @@ func (a *App) createVMFlow(opts reims.CreateOpts, connectedDisplays func() []hos
 	}
 	guestLang := strings.TrimSpace(opts.GuestLang)
 	if guestLang == "" && opts.SourceMode != "disk" {
-		guestLang = opencore.DefaultGuestLang(cfgCopy.Locale)
+		guestLang = "ja:0"
+		opts.GuestLang = guestLang
 	}
 	release := ""
 	if opts.SourceMode != "disk" {

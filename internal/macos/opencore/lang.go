@@ -29,12 +29,6 @@ func DefaultGuestLang(locale i18n.Locale) string {
 	return guestLangForLocale(resolved)
 }
 
-// DefaultGuestLangForHostOS chooses the default guest language from the host OS
-// locale, independently of the app's selected UI language.
-func DefaultGuestLangForHostOS() string {
-	return guestLangForLocale(strings.ToLower(string(i18n.DetectOSLocaleTag())))
-}
-
 func guestLangForLocale(resolved string) string {
 	switch {
 	case resolved == "zh-tw" || resolved == "zh-hk" || resolved == "zh-mo" || strings.HasPrefix(resolved, "zh-hant"):

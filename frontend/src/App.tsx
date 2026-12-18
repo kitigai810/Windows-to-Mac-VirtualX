@@ -14,7 +14,6 @@ import { Titlebar } from './components/Titlebar'
 import { UpdateCapsule } from './components/UpdateCapsule'
 import { ApplicationMenu } from './macos/ApplicationMenu'
 import { macOSMajor } from './macos/macosRelease'
-import { OnlineRecoveryDialog } from './macos/OnlineRecoveryDialog'
 import { VersionArt } from './macos/VersionArt'
 import { buildFallbackChain, I18nKey, localeDir, parseAppError, resolveActiveLocale, setPluginLocales, t } from './i18n'
 import { hasVisibleDialog } from './lib/dialogState'
@@ -50,6 +49,7 @@ import { api, DROP_NETWORK_VOLUMES_DENIED, events, WindowMinimise, WindowToggleM
 
 const Setup = lazy(() => import('./components/Setup').then((m) => ({ default: m.Setup })))
 const InstallersPage = lazy(() => import('./macos/InstallersPage').then((m) => ({ default: m.InstallersPage })))
+const OnlineRecoveryDialog = lazy(() => import('./macos/OnlineRecoveryDialog').then((m) => ({ default: m.OnlineRecoveryDialog })))
 const PluginViewHost = lazy(() => import('./components/PluginViewHost').then((m) => ({ default: m.PluginViewHost })))
 
 const titleMenuPages = { installers: INSTALLERS_ID, plugins: PLUGINS_ID, host: HOST_ID, settings: SETTINGS_ID, about: ABOUT_ID }
@@ -584,7 +584,7 @@ export const App: React.FC = () => {
                 nativeId === 'macos' && state ? (
                   <Suspense fallback={null}>
                     <InstallersPage
-                      locale={locale} host={state.host} tasks={Object.values(streams.taskMap)}
+                      locale={locale} host={state.host} vms={vms} tasks={Object.values(streams.taskMap)}
                       refreshSignal={opts.refreshSignal} onBusyChange={opts.onBusyChange}
                       onCreateWithInstaller={wizard.openWizardWithInstaller}
                       onError={fail} onToast={(title) => pushToast({ kind: 'ok', title })}
@@ -688,7 +688,9 @@ export const App: React.FC = () => {
         />
 
         {actions.onlineRecoveryTarget && (
-          <OnlineRecoveryDialog locale={locale} name={actions.onlineRecoveryTarget} onCancel={() => actions.setOnlineRecoveryTarget(null)} onConfirm={actions.confirmOnlineRecovery} />
+          <Suspense fallback={null}>
+            <OnlineRecoveryDialog locale={locale} name={actions.onlineRecoveryTarget} version={actions.onlineRecoveryVersion} onVersionChange={actions.setOnlineRecoveryVersion} onCancel={() => actions.setOnlineRecoveryTarget(null)} onConfirm={actions.confirmOnlineRecovery} />
+          </Suspense>
         )}
 
         {actions.diagResult && (

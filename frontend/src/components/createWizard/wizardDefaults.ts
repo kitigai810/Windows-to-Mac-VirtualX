@@ -181,7 +181,7 @@ export function buildSubmitRequests(params: {
       driver_id: activeDriverID || 'builtin.driver.reims-macos',
       vm_name: payload.name,
       mode: provisionActive ? 'full' : 'recovery_only',
-      guest_lang: payload.guest_lang || 'zh-Hans:0',
+      guest_lang: payload.guest_lang || 'ja:0',
       full_name: provisionActive ? autoDraft.fullName.trim() : '',
       account_name: provisionActive ? autoDraft.accountName.trim().toLowerCase() : '',
       password: provisionActive ? autoDraft.password : '',

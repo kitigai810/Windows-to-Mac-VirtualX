@@ -151,7 +151,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := writeGoCatalog(root, zhByDomain, enByDomain); err != nil {
+	if err := writeGoCatalog(root, zhByDomain, enByDomain, jaByDomain); err != nil {
 		fmt.Fprintf(os.Stderr, "i18ngen: write Go catalog: %v\n", err)
 		os.Exit(1)
 	}
@@ -216,9 +216,10 @@ func sortedKeys[V any](m map[string]V) []string {
 	return keys
 }
 
-func writeGoCatalog(root string, zhByDom, enByDom map[string]map[string]parsedEntry) error {
+func writeGoCatalog(root string, zhByDom, enByDom, jaByDom map[string]map[string]parsedEntry) error {
 	zhMerged := make(map[string]string)
 	enMerged := make(map[string]string)
+	jaMerged := make(map[string]string)
 	params := make(map[string][]string)
 
 	for _, dom := range goDomains {
@@ -238,6 +239,9 @@ func writeGoCatalog(root string, zhByDom, enByDom map[string]map[string]parsedEn
 		for k, e := range enByDom[dom] {
 			enMerged[k] = e.Message
 		}
+		for k, e := range jaByDom[dom] {
+			jaMerged[k] = e.Message
+		}
 	}
 
 	keys := sortedKeys(zhMerged)
@@ -251,6 +255,10 @@ func writeGoCatalog(root string, zhByDom, enByDom map[string]map[string]parsedEn
 	b.WriteString("\t},\n\tEnUS: {\n")
 	for _, k := range keys {
 		fmt.Fprintf(&b, "\t\t%q: %q,\n", k, enMerged[k])
+	}
+	b.WriteString("\t},\n\tJaJP: {\n")
+	for _, k := range sortedKeys(jaMerged) {
+		fmt.Fprintf(&b, "\t\t%q: %q,\n", k, jaMerged[k])
 	}
 	b.WriteString("\t},\n}\n\n")
 

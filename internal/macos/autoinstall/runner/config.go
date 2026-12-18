@@ -101,7 +101,7 @@ func ValidateConfig(cfg *RunConfig) error {
 		}
 	}
 	if strings.TrimSpace(cfg.GuestLang) == "" {
-		cfg.GuestLang = "zh-Hans:0"
+		cfg.GuestLang = "ja:0"
 	}
 	if !strings.HasSuffix(cfg.GuestLang, ":0") {
 		return fmt.Errorf("guest_lang %q must use the :0 US keyboard layout to avoid IME interception", cfg.GuestLang)

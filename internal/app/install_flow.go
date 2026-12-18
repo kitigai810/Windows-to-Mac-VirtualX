@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Nwflower/reims-go/internal/driver"
+	"github.com/Nwflower/reims-go/internal/macos/guest"
 	"github.com/Nwflower/reims-go/internal/macos/installer"
 	"github.com/Nwflower/reims-go/internal/macos/reims"
 	"github.com/Nwflower/reims-go/internal/macos/startprep"
@@ -134,25 +135,40 @@ func (a *App) AttachInstaller(name, installerPath string) (string, error) {
 	return base, nil
 }
 
-// DownloadAndAttachOnlineRecovery downloads Apple's ~1 GB online recovery image
-// (`reims-util online-installer`) in a background task and attaches it to the
-// VM via `reims-ctl insert` as soon as it finishes.
+// DownloadAndAttachOnlineRecovery downloads Apple's ~1 GB online Recovery image,
+// attaches it, prepares the next boot for Recovery, and starts the local OCR
+// installer. It only accepts a stopped VM and a ready OCR engine.
 func (a *App) DownloadAndAttachOnlineRecovery(name, version string) (string, error) {
 	ic, err := a.installerClient()
 	if err != nil {
 		return "", err
 	}
-	if _, err := a.GetVMDetail(name); err != nil {
+	detail, err := a.GetVMDetail(name)
+	if err != nil {
 		return "", err
 	}
-	for _, t := range a.tasks.mgr.list() {
-		if t.Kind == "recovery-download" && t.Status == TaskRunning && t.Subject == name {
-			return t.ID, nil
-		}
+	if detail.State != "stopped" {
+		return "", errors.New("stop the VM before starting an online Recovery installation")
+	}
+	guestLang := strings.TrimSpace(detail.GuestLang)
+	if guestLang == "" {
+		guestLang = "ja:0"
+	}
+	preflight, err := a.PreflightAutoInstall(guest.IDAutoInstall, driver.BuiltinReimsMacOSDriverID, name, guestLang)
+	if err != nil {
+		return "", err
+	}
+	if ready, _ := preflight["ready"].(bool); !ready {
+		return "", errors.New("Guest-language OCR is not ready; prepare the auto-install OCR engine before downloading Recovery")
 	}
 	v := strings.TrimSpace(version)
 	if v == "" {
 		v = "latest"
+	}
+	for _, t := range a.tasks.mgr.list() {
+		if t.Kind == "recovery-download" && t.Status == TaskRunning && t.Subject == name && strings.EqualFold(t.InstallerVersion, v) {
+			return t.ID, nil
+		}
 	}
 	a.ensureTaskEmitter()
 	base := a.ctx
@@ -160,7 +176,7 @@ func (a *App) DownloadAndAttachOnlineRecovery(name, version string) (string, err
 		base = context.Background()
 	}
 	ctx, cancel := context.WithCancel(base)
-	id := a.tasks.mgr.start("recovery-download", name, name, cancel)
+	id := a.tasks.mgr.startWithInstaller("recovery-download", name, name, "online", v, "downloading", cancel)
 	a.emitVMLog(name, "Downloading Apple online recovery image (~1 GB) for "+name+"...")
 	go func() {
 		defer cancel()
@@ -190,6 +206,26 @@ func (a *App) DownloadAndAttachOnlineRecovery(name, version string) (string, err
 			return
 		}
 		a.emitVMLog(name, "Online recovery image attached: "+attached)
+		a.tasks.mgr.update(id, installer.Update{Kind: installer.KindStep, Step: "starting Recovery OCR installation", Message: "starting Recovery OCR installation", Percent: -1})
+		if err := a.EnterRecovery(name); err != nil {
+			a.emitVMLog(name, "Failed to prepare Recovery boot: "+err.Error())
+			a.tasks.mgr.finish(id, "", err)
+			return
+		}
+		if _, err := a.StartAutoInstall(AutoInstallStartRequest{
+			PluginID:         guest.IDAutoInstall,
+			DriverID:         driver.BuiltinReimsMacOSDriverID,
+			VMName:           name,
+			Mode:             "recovery_only",
+			GuestLang:        guestLang,
+			SLAAccepted:      true,
+			StartVMIfStopped: true,
+		}); err != nil {
+			a.emitVMLog(name, "Failed to start Recovery OCR installation: "+err.Error())
+			a.tasks.mgr.finish(id, "", err)
+			return
+		}
+		a.emitVMLog(name, "Recovery OCR installation started")
 		a.tasks.mgr.finish(id, attached, nil)
 	}()
 	return id, nil

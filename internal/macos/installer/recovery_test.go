@@ -49,16 +49,25 @@ func buildCNKLBytes(data []byte, chunkSize int) []byte {
 }
 
 func TestResolveOnlineReleaseAndFilename(t *testing.T) {
+	majors := ListOnlineReleases()
+	if len(majors) != 6 {
+		t.Fatalf("supported online releases = %d, want 6", len(majors))
+	}
+	for i, want := range []int{26, 15, 14, 13, 12, 11} {
+		if majors[i].Major != want {
+			t.Fatalf("release[%d].Major = %d, want %d", i, majors[i].Major, want)
+		}
+	}
 	cases := []struct {
 		query    string
 		wantSlug string
 		wantFile string
 	}{
-		{"latest", "tahoe", "macOS-Tahoe-online-installer.dmg"},
-		{"tahoe", "tahoe", "macOS-Tahoe-online-installer.dmg"},
-		{"26", "tahoe", "macOS-Tahoe-online-installer.dmg"},
-		{"13.7.8", "ventura", "macOS-Ventura-online-installer.dmg"},
-		{"macOS Big Sur", "big-sur", "macOS-Big-Sur-online-installer.dmg"},
+		{"latest", "tahoe", "macOS-Tahoe-26-online-installer.dmg"},
+		{"tahoe", "tahoe", "macOS-Tahoe-26-online-installer.dmg"},
+		{"26", "tahoe", "macOS-Tahoe-26-online-installer.dmg"},
+		{"13.7.8", "ventura", "macOS-Ventura-13-online-installer.dmg"},
+		{"macOS Big Sur", "big-sur", "macOS-Big-Sur-11-online-installer.dmg"},
 	}
 	for _, tc := range cases {
 		r, ok := resolveOnlineRelease(builtinOnlineReleases, tc.query)
@@ -68,6 +77,30 @@ func TestResolveOnlineReleaseAndFilename(t *testing.T) {
 		if got := onlineImageFilename(r); got != tc.wantFile {
 			t.Fatalf("onlineImageFilename(%q) = %q, want %q", tc.query, got, tc.wantFile)
 		}
+	}
+}
+
+func TestOnlineReleaseCatalog(t *testing.T) {
+	want := map[int]string{
+		11: "Mac-2BD1B31983FE1663", 12: "Mac-E43C1C25D4880AD6",
+		13: "Mac-B4831CEBD52A0C4C", 14: "Mac-827FAC58A8FDFA22",
+		15: "Mac-7BA5B2D9E42DDD94", 26: "Mac-CFF7D910A743CAAF",
+	}
+	for _, release := range ListOnlineReleases() {
+		if want[release.Major] != release.BoardID || release.BoardID == "" {
+			t.Fatalf("unexpected release: %+v", release)
+		}
+		delete(want, release.Major)
+		osType := "default"
+		if release.Major == 26 {
+			osType = "latest"
+		}
+		if got := recoveryOSTypeForBoard(release.Slug); got != osType {
+			t.Fatalf("%s os type = %s, want %s", release.Slug, got, osType)
+		}
+	}
+	if len(want) != 0 {
+		t.Fatalf("missing releases: %v", want)
 	}
 }
 

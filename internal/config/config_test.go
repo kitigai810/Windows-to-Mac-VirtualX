@@ -36,6 +36,9 @@ func TestFirstLaunchNeedsSetupUntilAFolderIsChosen(t *testing.T) {
 	}
 	chosen := filepath.Join(t.TempDir(), "Data", "reims-go")
 	cfg := Default()
+	if cfg.Locale != "ja-JP" {
+		t.Fatalf("fresh config locale = %q, want ja-JP", cfg.Locale)
+	}
 	cfg.DataRoot = chosen
 	if err := Save("", cfg); err != nil {
 		t.Fatal(err)

@@ -88,7 +88,7 @@ export function taskInstallerVersion(task: Task): string {
   const v = (task.installer_version ?? '').trim()
   if (v) return v
   if (task.kind === 'installer-download') return task.subject.trim()
-  if (task.kind === 'recovery-download') return 'latest'
+  if (task.kind === 'recovery-download') return task.installer_version || 'latest'
   return ''
 }
 

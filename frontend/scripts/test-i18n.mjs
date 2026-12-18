@@ -233,7 +233,7 @@ test('plugin translations can be used without adding a host UI locale', (t) => {
   assert.equal(mod.getPluginMessageBundle('acme.de', 'ja-JP')['btn.run'], '実行 ({n})')
 })
 
-test('Japanese is a built-in UI locale with English fallback for untranslated keys', () => {
+test('Japanese is a built-in UI locale with translated settings and wizard text', () => {
   const options = mod.getLocaleOptions([], 'ja-JP', 'ja-JP').map((o) => o.value)
   assert.ok(options.includes('ja-JP'), 'Japanese must be selectable without installing a plugin')
   assert.equal(mod.resolveActiveLocale('ja', [], 'en-US'), 'ja-JP')
@@ -241,7 +241,9 @@ test('Japanese is a built-in UI locale with English fallback for untranslated ke
   assert.equal(mod.t('ja-JP', 'sidebarSettings'), '設定')
   assert.equal(mod.t('ja-JP', 'aboutTagline'), 'ウィンドウズで マックを バーチャルで動かそう！')
   assert.equal(mod.t('ja-JP', 'setupTitle'), 'データフォルダーを選択')
-  assert.equal(mod.t('ja-JP', 'wizardTitle'), 'New virtual machine')
+  assert.equal(mod.t('ja-JP', 'wizardTitle'), '新しい仮想マシン')
+  assert.equal(mod.t('ja-JP', 'settingsAppearance'), '外観と言語')
+  assert.equal(mod.t('ja-JP', 'languageSub'), '日本語、簡体字中国語、英語を内蔵しています')
 })
 
 test('the pseudo-locale marks host and plugin strings and preserves placeholders', () => {
@@ -307,4 +309,14 @@ test('theme accents retain WCAG AA contrast on light and dark surfaces', () => {
   const appleBlue = mod.deriveTokensFromSeeds({ accent: '#0071e3' }, undefined, 'dark')
   assert.equal(appleBlue['--accent-text'], '#ffffff')
   assert.ok(hslContrast(appleBlue['--accent-soft-text'], 0.015) >= 4.5, `appleBlue dark contrast too low: ${appleBlue['--accent-soft-text']}`)
+})
+
+test('online Recovery release lookups expose retry states and gate confirmation', () => {
+  const installers = fs.readFileSync(path.join(srcDir, 'macos', 'InstallersPage.tsx'), 'utf8')
+  const dialog = fs.readFileSync(path.join(srcDir, 'macos', 'OnlineRecoveryDialog.tsx'), 'utf8')
+  assert.ok(installers.includes("tr('onlineInstallerLoadFailed')"), 'installer card must surface release lookup failures')
+  assert.ok(installers.includes('onClick={loadOnlineReleases}'), 'installer card must offer a retry')
+  assert.ok(dialog.includes("t(locale, 'onlineInstallerLoadFailed')"), 'confirmation dialog must surface release lookup failures')
+  assert.ok(dialog.includes('onClick={loadReleases}'), 'confirmation dialog must offer a retry')
+  assert.ok(dialog.includes('disabled={!releases?.length || loadFailed}'), 'confirmation must stay disabled without a usable release list')
 })

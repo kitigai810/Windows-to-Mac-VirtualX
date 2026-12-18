@@ -86,14 +86,6 @@ func TestNormalizeAndDefaultGuestLang(t *testing.T) {
 	}
 }
 
-func TestDefaultGuestLangForHostOS(t *testing.T) {
-	t.Setenv("REIMS_GO_LANG", "ja-JP")
-	t.Setenv("LC_ALL", "en-US")
-	if got := DefaultGuestLangForHostOS(); got != "ja:0" {
-		t.Fatalf("DefaultGuestLangForHostOS() = %q, want ja:0", got)
-	}
-}
-
 func TestSidecarReadWrite(t *testing.T) {
 	dir := t.TempDir()
 	if got := ReadSavedGuestLang(dir); got != "" {

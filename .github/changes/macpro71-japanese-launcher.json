@@ -1,0 +1,7 @@
+{
+  "group": "improvements",
+  "order": 11,
+  "authors": ["Nwflower"],
+  "zh": "新建 macOS 虚拟机的默认 SMBIOS 型号改为 MacPro7,1，并为 Go 启动器的 CLI 文本添加日语本地化。",
+  "en": "New macOS VMs now default to the MacPro7,1 SMBIOS model, and Japanese localization was added for the Go launcher's CLI text."
+}

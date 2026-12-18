@@ -9,8 +9,13 @@ import (
 )
 
 func TestFormatAppleSerialVectors(t *testing.T) {
+	macPro := lookupSMBIOSModel("MacPro7,1")
+	got, err := formatAppleSerial(macPro, 2020, 30, 1000)
+	if err != nil || got != "F5KD40VEP7QM" {
+		t.Fatalf("MacPro7,1 vector: got (%q, %v), want F5KD40VEP7QM", got, err)
+	}
 	imac := lookupSMBIOSModel("iMac20,1")
-	got, err := formatAppleSerial(imac, 2020, 30, 1000)
+	got, err = formatAppleSerial(imac, 2020, 30, 1000)
 	if err != nil || got != "C02D40VEPN5T" {
 		t.Fatalf("iMac20,1 vector: got (%q, %v), want C02D40VEPN5T", got, err)
 	}
@@ -22,14 +27,14 @@ func TestFormatAppleSerialVectors(t *testing.T) {
 }
 
 func TestGenerateAndValidateSMBIOS(t *testing.T) {
-	for _, model := range []string{"iMac20,1", "iMacPro1,1", ""} {
+	for _, model := range []string{"MacPro7,1", "iMac20,1", "iMacPro1,1", ""} {
 		id, err := GenerateSMBIOS(model)
 		if err != nil {
 			t.Fatalf("GenerateSMBIOS(%q): %v", model, err)
 		}
 		wantModel := model
 		if wantModel == "" {
-			wantModel = "iMac20,1"
+			wantModel = "MacPro7,1"
 		}
 		if id.Model != wantModel {
 			t.Fatalf("GenerateSMBIOS(%q) model = %q, want %q", model, id.Model, wantModel)

@@ -494,7 +494,7 @@ export const GUEST_LANG_PRESETS: GuestLangPreset[] = [
   { value: 'zh-Hans:252', labelKey: 'guestLangZhHansUS', detailKey: 'guestKbdPinyin' },
   { value: 'zh-Hant:0', labelKey: 'guestLangZhHantUS', detailKey: 'guestKbdUS' },
   { value: 'en-US:0', labelKey: 'guestLangEnUS' },
-  { value: 'ja-JP:0', labelKey: 'guestLangJaJP', detailKey: 'guestKbdUS' },
+  { value: 'ja:0', labelKey: 'guestLangJaJP', detailKey: 'guestKbdUS' },
   { value: 'ko-KR:0', labelKey: 'guestLangKoKR', detailKey: 'guestKbdUS' },
 ]
 
@@ -506,13 +506,8 @@ export function guestLangOptions(locale: Locale): Array<{ value: string; label: 
   }))
 }
 
-export function defaultGuestLang(locale: Locale): string {
-  const l = locale.toLowerCase()
-  if (l === 'zh-tw' || l === 'zh-hk' || l === 'zh-mo' || l.startsWith('zh-hant')) return 'zh-Hant:0'
-  if (l.startsWith('zh')) return 'zh-Hans:0'
-  if (l.startsWith('ja')) return 'ja-JP:0'
-  if (l.startsWith('ko')) return 'ko-KR:0'
-  return 'en-US:0'
+export function defaultGuestLang(_locale: Locale): string {
+  return 'ja:0'
 }
 
 export function resolveGuestLang(locale: Locale, code: string | undefined): { label: string; detail?: string } {

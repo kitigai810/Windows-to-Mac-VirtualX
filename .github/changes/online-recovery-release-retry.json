@@ -1,0 +1,7 @@
+{
+  "group": "improvements",
+  "order": 11,
+  "authors": ["Nwflower"],
+  "zh": "在线 Recovery 版本读取失败时，现在会显示错误并提供重试；确认对话框在版本列表加载失败或为空时不会允许继续。",
+  "en": "Online Recovery release lookup now shows an error with a retry action; the confirmation dialog cannot proceed while releases are unavailable or failed to load."
+}

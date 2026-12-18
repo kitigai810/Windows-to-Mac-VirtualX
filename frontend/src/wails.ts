@@ -164,6 +164,7 @@ export const api = {
   SetVMAffinity: boundGo.SetVMAffinity as (driverID: string, name: string, req: VMAffinityUpdate) => Promise<VMAffinityStatus>,
   GetVMInfo: boundGo.GetVMInfo as (driverID: string, name: string) => Promise<VMInfo>,
   ListInstallers: boundGo.ListInstallers as () => Promise<CachedInstaller[] | null>,
+  ListOnlineReleases: boundGo.ListOnlineReleases as () => Promise<Array<{name: string; slug: string; board_id: string; major: number}>>,
   ListRemoteRuntimes: boundGo.ListRemoteRuntimes as () => Promise<RemoteRuntime[] | null>,
   SuggestDataRoots: boundGo.SuggestDataRoots as () => Promise<DataRootChoice[] | null>,
   ListPlugins: boundGo.ListPlugins as () => Promise<PluginInfo[] | null>,

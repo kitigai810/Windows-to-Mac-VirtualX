@@ -225,7 +225,7 @@ func (c *Client) downloadOfflineAccelerated(ctx context.Context, version string,
 	// Step 1: If the Recovery partition's BaseSystem.dmg is not yet verified,
 	// accelerate it via the active multi-connection downloader plugin too.
 	if rec, rok := inspectRecoveryPartition(partPath, true); rok && !rec.verified && rec.contiguous && len(rec.chunklist) > 0 {
-		onlineList := c.listOnlineReleases(ctx)
+		onlineList := ListOnlineReleases()
 		if onRel, found := resolveOnlineRelease(onlineList, rel.Title); found && onRel.BoardID != "" {
 			httpClient := newDirectRecoveryHTTPClient()
 			asset, osType, aerr := fetchMatchingRecoveryAsset(ctx, httpClient, osRecoveryBaseURL, onRel.BoardID, onRel.Slug, rec.chunklist)

@@ -1,0 +1,7 @@
+{
+  "group": "improvements",
+  "order": 10,
+  "authors": ["Nwflower"],
+  "zh": "新建 macOS 虚拟机默认使用日语启动语言。在已关机的虚拟机上选择在线 Recovery 版本后，会自动验证并挂载 DMG、启动 Recovery、通过 OCR 确认并格式化空磁盘，以及操作安装程序。支持 macOS 11、12、13、14、15 和 26。",
+  "en": "New macOS VMs now default to Japanese boot language. On a shut down VM, selecting an online Recovery version downloads and verifies the DMG, attaches it, boots Recovery, and uses OCR to identify and format a blank disk before driving the installer. Supports macOS 11, 12, 13, 14, 15, and 26."
+}

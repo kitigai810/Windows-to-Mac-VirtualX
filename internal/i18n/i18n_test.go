@@ -80,9 +80,9 @@ func TestDetectPrecedenceAutoAndDynamicPluginMatch(t *testing.T) {
 	if raw := DetectOSLocaleTag(); raw != Locale("ja-JP") {
 		t.Fatalf("DetectOSLocaleTag(ja-JP) = %q, want ja-JP", raw)
 	}
-	// Without a ja-JP language pack installed, EffectiveLocale(Auto) falls back to en-US.
-	if got := Detect(); got != EnUS {
-		t.Fatalf("OS ja-JP without pack -> %s, want en-US", got)
+	// Japanese is a built-in locale and does not require an installed language pack.
+	if got := Detect(); got != JaJP {
+		t.Fatalf("OS ja-JP -> %s, want ja-JP", got)
 	}
 	// Installing a ja-JP language pack automatically activates ja-JP in Auto mode!
 	SetPluginCatalogs(map[Locale]PluginCatalog{
@@ -166,7 +166,7 @@ func TestMultiHopFallbackAndFaultIsolation(t *testing.T) {
 			Messages: map[string]string{
 				"doctor.title": "澳門環境檢查",
 				// Deliberately broken ICU brace & unknown variable to test fault isolation
-				"runtime.installed": "已安裝 {brokenUnclosed",
+				"runtime.installed":  "已安裝 {brokenUnclosed",
 				"vm.already_running": "{typoUnknownVar} 運行中",
 			},
 		},
@@ -310,8 +310,14 @@ func TestSecurityAndAuditRegressions(t *testing.T) {
 		t.Fatalf("EffectiveLocale(active de-DE) = %q, want de-DE", got)
 	}
 	SetPluginCatalogs(nil)
-	if got := EffectiveLocale("ja-JP"); got != EnUS {
-		t.Fatalf("EffectiveLocale(inactive ja-JP) = %q, want en-US", got)
+	if got := EffectiveLocale("ja-JP"); got != JaJP {
+		t.Fatalf("EffectiveLocale(built-in ja-JP) = %q, want ja-JP", got)
+	}
+	if got := T(JaJP, "cli.usage.section_usage"); got != "使い方:" {
+		t.Fatalf("Japanese CLI usage header = %q", got)
+	}
+	if got := T(JaJP, "cli.usage.cmd_plugin"); !strings.Contains(got, "拡張機能") {
+		t.Fatalf("Japanese CLI plugin help = %q", got)
 	}
 	if got := EffectiveLocale("zh-HK"); got != ZhCN {
 		t.Fatalf("EffectiveLocale(inactive zh-HK) = %q, want zh-CN", got)
@@ -446,4 +452,3 @@ func TestPR10ReviewHardeningRegressions(t *testing.T) {
 		t.Fatalf("PseudoLocalize round-trip failed: pseudo=%q formatted=%q err=%v", pseudo, formatted, err)
 	}
 }
-

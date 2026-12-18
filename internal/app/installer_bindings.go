@@ -52,6 +52,11 @@ func (a *App) ListOfflineReleases() ([]installer.Release, error) {
 	return c.ListOffline(base, nil)
 }
 
+// ListOnlineReleases lists Apple Recovery installers supported by online setup.
+func (a *App) ListOnlineReleases() []installer.OnlineRelease {
+	return installer.ListOnlineReleases()
+}
+
 // DownloadInstaller starts downloading an offline installer in the background
 // and returns its task ID. A download already running for the same release
 // (whether standalone or driven by VM creation) is returned instead of starting
@@ -64,6 +69,15 @@ func (a *App) DownloadInstaller(version string) (string, error) {
 	if version == "" {
 		return "", fmt.Errorf("no version given")
 	}
+	if !guest.UsesAppleVirtualization() && isOnlineReleaseSelection(version) {
+		c, err := a.installerClient()
+		if err != nil {
+			return "", err
+		}
+		return a.startInstallerDownload("online", version, func(ctx context.Context, update func(installer.Update)) (*installer.Result, error) {
+			return c.DownloadOnline(ctx, version, update)
+		}), nil
+	}
 	if guest.UsesAppleVirtualization() {
 		return a.startRestoreImageDownload(version)
 	}
@@ -74,6 +88,15 @@ func (a *App) DownloadInstaller(version string) (string, error) {
 	return a.startInstallerDownload("offline", version, func(ctx context.Context, update func(installer.Update)) (*installer.Result, error) {
 		return c.DownloadOffline(ctx, version, update)
 	}), nil
+}
+
+func isOnlineReleaseSelection(version string) bool {
+	for _, release := range installer.ListOnlineReleases() {
+		if strings.EqualFold(strings.TrimSpace(version), fmt.Sprint(release.Major)) || strings.EqualFold(strings.TrimSpace(version), release.Slug) {
+			return true
+		}
+	}
+	return false
 }
 
 func (a *App) startRestoreImageDownload(version string) (string, error) {

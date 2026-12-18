@@ -286,7 +286,7 @@ func (s *Service) handlePreflight(_ context.Context, raw json.RawMessage) (any, 
 		}
 	}
 	if strings.TrimSpace(req.GuestLang) == "" {
-		req.GuestLang = "zh-Hans:0"
+		req.GuestLang = "ja:0"
 	}
 	vm := strings.TrimSpace(req.VM)
 	backend := s.effectiveOCRBackend(req.OCRBackend)

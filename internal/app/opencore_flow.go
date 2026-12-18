@@ -62,7 +62,7 @@ func (a *App) GetVMSMBIOS(name string) (opencore.SMBIOSIdentity, error) {
 
 // GenerateVMSMBIOS creates a cryptographically random, format-valid Mac SMBIOS
 // candidate (Serial, Base-34 checksummed MLB, and UUID v4) for the given model
-// (defaulting to iMac20,1) without modifying disk state.
+// (defaulting to MacPro7,1) without modifying disk state.
 func (a *App) GenerateVMSMBIOS(model string) (opencore.SMBIOSIdentity, error) {
 	return opencore.GenerateSMBIOS(model)
 }

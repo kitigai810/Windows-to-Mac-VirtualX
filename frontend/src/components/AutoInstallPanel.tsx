@@ -28,7 +28,7 @@ export const AutoInstallOCRStatusRow: React.FC<OCRRowProps> = ({
       return
     }
     let alive = true
-    api.PreflightAutoInstall(provider.plugin_id, '', '', guestLang || 'zh-Hans:0')
+    api.PreflightAutoInstall(provider.plugin_id, '', '', guestLang || 'ja:0')
       .then((res) => {
         if (!alive) return
         const ocr = (res?.ocr ?? {}) as { active_backend?: string; needs_rapidocr_download?: boolean; needs_rapidocr_import?: boolean }
@@ -52,7 +52,7 @@ export const AutoInstallOCRStatusRow: React.FC<OCRRowProps> = ({
     setDownloadingOCR(true)
     try {
       await api.DownloadAutoInstallOCR(provider.plugin_id, '')
-      const res = await api.PreflightAutoInstall(provider.plugin_id, '', '', guestLang || 'zh-Hans:0')
+      const res = await api.PreflightAutoInstall(provider.plugin_id, '', '', guestLang || 'ja:0')
       const ocr = (res?.ocr ?? {}) as { active_backend?: string; needs_rapidocr_download?: boolean; needs_rapidocr_import?: boolean }
       const ready = typeof res?.ready === 'boolean'
         ? res.ready
@@ -278,7 +278,7 @@ export const VMAutoInstallPanel: React.FC<VMCardProps> = ({
         driver_id: driverID,
         vm_name: vmName,
         mode: fullMode ? 'full' : 'recovery_only',
-        guest_lang: guestLang || 'zh-Hans:0',
+        guest_lang: guestLang || 'ja:0',
         full_name: fullMode ? draft.fullName.trim() : '',
         account_name: fullMode ? draft.accountName.trim().toLowerCase() : '',
         password: fullMode ? draft.password : '',

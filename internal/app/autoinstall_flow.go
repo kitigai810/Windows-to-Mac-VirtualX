@@ -346,7 +346,7 @@ func (a *App) StartAutoInstall(req AutoInstallStartRequest) (map[string]any, err
 		guestLang = vmInfoString(vm, "guest_lang")
 	}
 	if guestLang == "" {
-		guestLang = "zh-Hans:0"
+		guestLang = "ja:0"
 	}
 
 	payload := map[string]any{

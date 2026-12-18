@@ -88,6 +88,7 @@ export function useVMActions(opts: {
   const [discardSuspendTarget, setDiscardSuspendTarget] = useState<string | null>(null)
   const [cloneSource, setCloneSource] = useState<{ name: string; driverID: string } | null>(null)
   const [onlineRecoveryTarget, setOnlineRecoveryTarget] = useState<string | null>(null)
+  const [onlineRecoveryVersion, setOnlineRecoveryVersion] = useState('26')
   const [sendTextTarget, setSendTextTarget] = useState<string | null>(null)
 
   const [diagResult, setDiagResult] = useState<DiagnosticsExportResult | null>(null)
@@ -133,10 +134,23 @@ export function useVMActions(opts: {
       const hasCached = cached.some(
         (x) => !x.partial && (x.kind === 'offline' || x.kind === 'online' || /\.(img|dmg)$/i.test(x.name)),
       )
+      const hasCachedOnline = cached.some((x) => !x.partial && x.kind === 'online')
       let picked = ''
+      if (hasCachedOnline) {
+        if (running) {
+          fail(tr('failAttachInstaller'), new Error(tr('onlineRecoveryStopVM')))
+          return
+        }
+        setOnlineRecoveryTarget(name)
+        return
+      }
       if (!hasCached) {
         picked = await api.PickFile(tr('pickRecoveryTitle'), '*.img;*.dmg')
         if (!picked) {
+          if (running) {
+            fail(tr('failAttachInstaller'), new Error(tr('onlineRecoveryStopVM')))
+            return
+          }
           setOnlineRecoveryTarget(name)
           return
         }
@@ -391,7 +405,7 @@ export function useVMActions(opts: {
     const name = onlineRecoveryTarget
     setOnlineRecoveryTarget(null)
     if (!name) return
-    api.DownloadAndAttachOnlineRecovery(name, 'latest')
+    api.DownloadAndAttachOnlineRecovery(name, onlineRecoveryVersion)
       .then(() => pushToast({ kind: 'ok', title: tr('toastOnlineRecoveryStarted') }))
       .catch((e) => fail(tr('failAttachInstaller'), e))
   }
@@ -414,7 +428,7 @@ export function useVMActions(opts: {
     deleteTarget, setDeleteTarget,
     discardSuspendTarget, setDiscardSuspendTarget,
     cloneSource, setCloneSource,
-    onlineRecoveryTarget, setOnlineRecoveryTarget,
+    onlineRecoveryTarget, setOnlineRecoveryTarget, onlineRecoveryVersion, setOnlineRecoveryVersion,
     sendTextTarget, setSendTextTarget,
     diagResult, setDiagResult,
     diagExporting, diagCopyingFile, diagRevealingFile,

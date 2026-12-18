@@ -1,0 +1,7 @@
+{
+  "group": "improvements",
+  "order": 13,
+  "authors": ["Nwflower"],
+  "zh": "日语界面的内存标签统一使用「メモリ」。",
+  "en": "Japanese memory labels now use メモリ consistently."
+}

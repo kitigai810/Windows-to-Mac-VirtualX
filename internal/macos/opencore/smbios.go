@@ -33,6 +33,13 @@ type smbiosModelSpec struct {
 
 var smbiosModels = []smbiosModelSpec{
 	{
+		name:      "MacPro7,1",
+		location:  "F5K",
+		years:     []int{2019, 2020, 2021, 2022, 2023},
+		modelCode: "P7QM",
+		boardCode: "K3F7",
+	},
+	{
 		name:      "iMac20,1",
 		location:  "C02",
 		years:     []int{2020, 2021, 2022},
@@ -214,7 +221,7 @@ func generateUUIDv4() (string, error) {
 
 // GenerateSMBIOS produces a fresh, cryptographically random SMBIOS identity
 // (SystemSerialNumber, matching checksummed MLB, and UUID v4) for model
-// ("iMac20,1" or "iMacPro1,1"; defaults to "iMac20,1").
+// ("MacPro7,1", "iMac20,1" or "iMacPro1,1"; defaults to "MacPro7,1").
 func GenerateSMBIOS(model string) (SMBIOSIdentity, error) {
 	m := lookupSMBIOSModel(model)
 	yi, err := cryptoRandInt(len(m.years))

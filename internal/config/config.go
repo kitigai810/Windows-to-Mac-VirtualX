@@ -219,7 +219,7 @@ func Resolve() (cfg *Config, needsSetup bool, err error) {
 func Default() *Config {
 	return &Config{
 		DataRoot:      CurrentDataRoot(),
-		Locale:        i18n.Auto,
+		Locale:        i18n.JaJP,
 		AutoPinPCores: true,
 		DefaultGPU:    "auto",
 	}

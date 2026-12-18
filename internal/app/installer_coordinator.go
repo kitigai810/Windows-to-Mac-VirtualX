@@ -135,3 +135,12 @@ func hasCompleteCachedInstaller(items []installer.Cached, kind, version string) 
 	}
 	return imagesvc.HasCompleteCached(mapped, kind, version)
 }
+
+func inferOnlineReleaseMajor(title string) string {
+	for _, release := range installer.ListOnlineReleases() {
+		if imagesvc.MatchesOnlineTitle(title, release.Slug) {
+			return fmt.Sprint(release.Major)
+		}
+	}
+	return ""
+}

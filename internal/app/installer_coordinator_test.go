@@ -233,7 +233,7 @@ func TestHasCompleteCachedInstallerAndCreateTarget(t *testing.T) {
 	items := []installer.Cached{
 		{Kind: "offline", Title: "macOS Tahoe", Version: "26.7.3", Partial: true},
 		{Kind: "offline", Title: "macOS Sequoia", Version: "15.8.3", Partial: false},
-		{Kind: "online", Title: "macOS Tahoe", Partial: false},
+		{Kind: "online", Title: "macOS Tahoe", Version: "26", Partial: false},
 	}
 	if hasCompleteCachedInstaller(items, "offline", "26.7.3") {
 		t.Fatal("partial offline installer must not count as complete")
@@ -244,7 +244,7 @@ func TestHasCompleteCachedInstallerAndCreateTarget(t *testing.T) {
 	if hasCompleteCachedInstaller(items, "offline", "latest") {
 		t.Fatal("symbolic latest must not bypass reims-util")
 	}
-	if !hasCompleteCachedInstaller(items, "online", "tahoe") {
+	if !hasCompleteCachedInstaller(items, "online", "26") || !hasCompleteCachedInstaller(items, "online", "tahoe") {
 		t.Fatal("complete online installer for tahoe not recognized")
 	}
 	if hasCompleteCachedInstaller(items, "online", "latest") {

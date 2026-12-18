@@ -40,8 +40,8 @@ func TestBuildCreatePlanDefaultsAndHardwareRules(t *testing.T) {
 	if plan.NetworkMode != "off" || plan.Network {
 		t.Fatalf("offline network = (%q, %v), want (off, false)", plan.NetworkMode, plan.Network)
 	}
-	if plan.GuestLang != "zh-Hans:0" {
-		t.Fatalf("guest_lang = %q, want zh-Hans:0", plan.GuestLang)
+	if plan.GuestLang != "ja:0" {
+		t.Fatalf("guest_lang = %q, want ja:0", plan.GuestLang)
 	}
 	if plan.Displays != 1 || plan.Borderless || !plan.Audio || !plan.Logs || plan.SSHPort != 0 {
 		t.Fatalf("fixed fields = %+v", plan)
@@ -96,8 +96,8 @@ func TestBuildCreatePlanFallbackWithoutGPUAndLowHardware(t *testing.T) {
 	if plan.MacOSVersion != "sequoia" || plan.RecommendedName != "macos-sequoia" {
 		t.Fatalf("version/name = (%q, %q)", plan.MacOSVersion, plan.RecommendedName)
 	}
-	if plan.GuestLang != "en-US:0" {
-		t.Fatalf("guest_lang = %q, want en-US:0", plan.GuestLang)
+	if plan.GuestLang != "ja:0" {
+		t.Fatalf("guest_lang = %q, want ja:0", plan.GuestLang)
 	}
 	if plan.Capture != nil {
 		t.Fatalf("capture = %v, want nil when unsupported", *plan.Capture)

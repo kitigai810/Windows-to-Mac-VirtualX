@@ -76,12 +76,15 @@ func TestOfficialReferenceLanguagePacks(t *testing.T) {
 		t.Fatalf("zh-HK -> zh-TW -> zh-CN hop failed: got %q, want 操作系统", got)
 	}
 
-	// 2. Verify ja-JP -> en-US fallback & FormatGuestTerm dual terminology!
+	// 2. Verify built-in Japanese translations and FormatGuestTerm terminology.
 	if got := i18n.T(i18n.Locale("ja-JP"), "guide.select_disk.btn.erase"); got != "ディスクユーティリティで消去する" {
 		t.Fatalf("ja-JP native translation failed: got %q", got)
 	}
-	if got := i18n.T(i18n.Locale("ja-JP"), "doctor.os"); got != "Operating System" {
-		t.Fatalf("ja-JP -> en-US fallback failed: got %q, want Operating System", got)
+	if got := i18n.T(i18n.Locale("ja-JP"), "doctor.os"); got != "オペレーティングシステム" {
+		t.Fatalf("ja-JP built-in translation failed: got %q", got)
+	}
+	if got := i18n.T(i18n.Locale("de-DE"), "doctor.os"); got != "Operating System" {
+		t.Fatalf("de-DE -> en-US fallback failed: got %q", got)
 	}
 	if dual := i18n.FormatGuestTerm(i18n.Locale("zh-TW"), "en-US:0", "macos.diskUtility", true); dual != "「磁碟工具程式 (Disk Utility)」" {
 		t.Fatalf("FormatGuestTerm(zh-TW, en-US:0) = %q", dual)
