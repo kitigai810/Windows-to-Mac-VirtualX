@@ -51,14 +51,14 @@ export const Titlebar: React.FC<Props> = ({
         {!workspaceReady ? (
           <div className="brand rg-p-brand">
             <BrandMark className="brand-mark" />
-            <span>Reims-Go</span>
+            <span>VirtualX</span>
           </div>
         ) : nativeTitlebar && nativeMenuReady ? (
           <div className="titlebar-left">
             <SidebarToggle {...titleMenuProps} />
             <div className="brand rg-p-brand">
               <BrandMark className="brand-mark" />
-              <span>Reims-Go</span>
+              <span>VirtualX</span>
             </div>
           </div>
         ) : (

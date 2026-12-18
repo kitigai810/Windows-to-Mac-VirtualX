@@ -197,7 +197,7 @@ export const AboutPage: React.FC<Props> = ({
         <BrandMark className="about-hero-mark" />
         <div className="about-hero-text">
           <div className="v2-about-title-row">
-            <h1>Reims-Go</h1>
+            <h1>VirtualX</h1>
             {version && <span className="badge rg-p-badge mono v2-about-ver-pill">{version}</span>}
           </div>
           <p>{tr(updateMode === 'manual' ? 'aboutMacTagline' : 'aboutTagline')}</p>

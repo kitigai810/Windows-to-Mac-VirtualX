@@ -9,6 +9,7 @@ import (
 )
 
 func TestBuildCreatePlanDefaultsAndHardwareRules(t *testing.T) {
+	t.Setenv("REIMS_GO_LANG", "zh-CN")
 	gpu := &host.GPUInfo{Name: "NVIDIA GeForce RTX 4070", Kind: host.GPUDiscrete, VulkanVersion: "1.3"}
 	display := &host.DisplayInfo{Width: 3840, Height: 2160, ScalePct: 150, Primary: true}
 
@@ -50,7 +51,22 @@ func TestBuildCreatePlanDefaultsAndHardwareRules(t *testing.T) {
 	}
 }
 
+func TestBuildCreatePlanUsesHostOSLocaleNotUILocale(t *testing.T) {
+	t.Setenv("REIMS_GO_LANG", "ja-JP")
+	plan, err := BuildCreatePlan(CreatePlanInput{
+		Locale: i18n.ZhCN,
+		Host:   host.Report{LogicalCPUs: 8, TotalRAMGB: 16},
+	})
+	if err != nil {
+		t.Fatalf("BuildCreatePlan: %v", err)
+	}
+	if plan.GuestLang != "ja:0" {
+		t.Fatalf("guest_lang = %q, want ja:0 from host OS locale despite Chinese UI locale", plan.GuestLang)
+	}
+}
+
 func TestBuildCreatePlanFallbackWithoutGPUAndLowHardware(t *testing.T) {
+	t.Setenv("REIMS_GO_LANG", "en-US")
 	plan, err := BuildCreatePlan(CreatePlanInput{
 		SourceMode:   "apple",
 		MacOSVersion: "Sequoia",

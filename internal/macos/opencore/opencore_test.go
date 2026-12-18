@@ -86,6 +86,14 @@ func TestNormalizeAndDefaultGuestLang(t *testing.T) {
 	}
 }
 
+func TestDefaultGuestLangForHostOS(t *testing.T) {
+	t.Setenv("REIMS_GO_LANG", "ja-JP")
+	t.Setenv("LC_ALL", "en-US")
+	if got := DefaultGuestLangForHostOS(); got != "ja:0" {
+		t.Fatalf("DefaultGuestLangForHostOS() = %q, want ja:0", got)
+	}
+}
+
 func TestSidecarReadWrite(t *testing.T) {
 	dir := t.TempDir()
 	if got := ReadSavedGuestLang(dir); got != "" {
@@ -118,6 +126,16 @@ func TestReadAndPatchPrevLang(t *testing.T) {
 	got2, ok2 := ReadPrevLang(patched)
 	if !ok2 || got2 != "zh-Hans:0" {
 		t.Fatalf("after patch ReadPrevLang = (%q, %v), want (zh-Hans:0, true)", got2, ok2)
+	}
+	patchedJapanese, err := PatchPrevLang([]byte(sampleConfigPlist), "ja:0")
+	if err != nil {
+		t.Fatalf("PatchPrevLang(ja:0): %v", err)
+	}
+	if got, ok := ReadPrevLang(patchedJapanese); !ok || got != "ja:0" {
+		t.Fatalf("after Japanese patch ReadPrevLang = (%q, %v), want (ja:0, true)", got, ok)
+	}
+	if !bytes.Contains(patchedJapanese, []byte("amE6MA==")) {
+		t.Fatalf("Japanese prev-lang:kbd must encode ja:0 as amE6MA==")
 	}
 	// Comment key and unrelated sections must stay intact.
 	if !strings.Contains(string(patched), "<key>#INFO (prev-lang:kbd)</key>\n\t\t\t\t<string>en:252 (ABC), set 656e3a323532</string>") {

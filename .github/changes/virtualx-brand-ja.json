@@ -1,0 +1,7 @@
+{
+  "group": "improvements",
+  "order": 10,
+  "authors": ["VirtualX contributors"],
+  "zh": "为 Windows-to-Mac-VirtualX fork 添加品牌标识、日语界面目录和日文使用说明；保留上游 Reims-Go 的来源说明、许可限制与功能边界。",
+  "en": "Brand the Windows-to-Mac-VirtualX fork, add a built-in Japanese UI catalog and Japanese documentation, and retain clear upstream attribution, license limits and feature boundaries."
+}

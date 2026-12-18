@@ -233,6 +233,17 @@ test('plugin translations can be used without adding a host UI locale', (t) => {
   assert.equal(mod.getPluginMessageBundle('acme.de', 'ja-JP')['btn.run'], '実行 ({n})')
 })
 
+test('Japanese is a built-in UI locale with English fallback for untranslated keys', () => {
+  const options = mod.getLocaleOptions([], 'ja-JP', 'ja-JP').map((o) => o.value)
+  assert.ok(options.includes('ja-JP'), 'Japanese must be selectable without installing a plugin')
+  assert.equal(mod.resolveActiveLocale('ja', [], 'en-US'), 'ja-JP')
+  assert.equal(mod.resolveActiveLocale('auto', [], 'ja-JP'), 'ja-JP')
+  assert.equal(mod.t('ja-JP', 'sidebarSettings'), '設定')
+  assert.equal(mod.t('ja-JP', 'aboutTagline'), 'ウィンドウズで マックを バーチャルで動かそう！')
+  assert.equal(mod.t('ja-JP', 'setupTitle'), 'データフォルダーを選択')
+  assert.equal(mod.t('ja-JP', 'wizardTitle'), 'New virtual machine')
+})
+
 test('the pseudo-locale marks host and plugin strings and preserves placeholders', () => {
   const pseudoHost = mod.t('en-XA', 'cores', { n: 8 })
   assert.ok(pseudoHost.startsWith('⟦') && pseudoHost.endsWith('⟧') && pseudoHost.includes('8'), `bad pseudoHost: ${pseudoHost}`)

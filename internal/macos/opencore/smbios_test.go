@@ -27,6 +27,13 @@ func TestGenerateAndValidateSMBIOS(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GenerateSMBIOS(%q): %v", model, err)
 		}
+		wantModel := model
+		if wantModel == "" {
+			wantModel = "iMac20,1"
+		}
+		if id.Model != wantModel {
+			t.Fatalf("GenerateSMBIOS(%q) model = %q, want %q", model, id.Model, wantModel)
+		}
 		if len(id.Serial) != 12 {
 			t.Fatalf("serial len = %d (%q)", len(id.Serial), id.Serial)
 		}

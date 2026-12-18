@@ -1,0 +1,19 @@
+{
+  "setupTitle": "データフォルダーを選択",
+  "setupDesc": "仮想マシン、インストーラー、ランタイムをここに保存します",
+  "setupOther": "別の場所…",
+  "setupFree": "空き容量 {n} GB",
+  "setupSystem": "システムドライブ",
+  "setupExternal": "外付けドライブ",
+  "setupWarnExternal": "外付けドライブを取り外すと、実行中の仮想マシンが破損するおそれがあります",
+  "setupRecommended": "推奨",
+  "setupWarnSystem": "システムドライブの空き容量が少ないと、Windowsに影響する場合があります",
+  "setupWarnSpace": "空き容量が60 GB未満です。オフラインインストーラーは約20 GBで、仮想ディスクは使用に応じて大きくなります",
+  "setupReuse": "このフォルダーのVirtualXデータを再利用します",
+  "setupContinue": "続ける",
+  "setupRuntimeTitle": "PCを確認してランタイムをインストール",
+  "setupCheck": "ホスト環境",
+  "setupGPU": "グラフィックス（Vulkan）",
+  "setupNoGPU": "Vulkan対応GPUが見つかりません。ソフトウェア描画のみ利用できます",
+  "setupRuntimeDesc": "x86-64またはARM64のランタイムをインストールします"
+}

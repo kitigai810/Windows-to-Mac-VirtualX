@@ -26,13 +26,23 @@ type Preset struct {
 // DefaultGuestLang chooses the default macOS prev-lang:kbd matching the app UI locale.
 func DefaultGuestLang(locale i18n.Locale) string {
 	resolved := strings.ToLower(string(i18n.ResolveLocale(string(locale))))
+	return guestLangForLocale(resolved)
+}
+
+// DefaultGuestLangForHostOS chooses the default guest language from the host OS
+// locale, independently of the app's selected UI language.
+func DefaultGuestLangForHostOS() string {
+	return guestLangForLocale(strings.ToLower(string(i18n.DetectOSLocaleTag())))
+}
+
+func guestLangForLocale(resolved string) string {
 	switch {
 	case resolved == "zh-tw" || resolved == "zh-hk" || resolved == "zh-mo" || strings.HasPrefix(resolved, "zh-hant"):
 		return "zh-Hant:0"
 	case strings.HasPrefix(resolved, "zh"):
 		return "zh-Hans:0"
 	case strings.HasPrefix(resolved, "ja"):
-		return "ja-JP:0"
+		return "ja:0"
 	case strings.HasPrefix(resolved, "ko"):
 		return "ko-KR:0"
 	default:

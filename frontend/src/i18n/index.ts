@@ -20,7 +20,8 @@ export interface ParsedAppError {
 }
 
 const BUILTIN_LOCALES: readonly LocaleOption[] = [
-  { value: 'zh-CN', label: '简体中文', builtin: true },
+	{ value: 'ja-JP', label: '日本語', builtin: true },
+	{ value: 'zh-CN', label: '简体中文', builtin: true },
   { value: 'en-US', label: 'English', builtin: true },
 ]
 
@@ -84,7 +85,7 @@ export function localeDir(locale: Locale): 'ltr' | 'rtl' {
 }
 
 function isBuiltinLocale(locale: string): locale is BuiltinLocale {
-  return locale === 'zh-CN' || locale === 'en-US'
+	return locale === 'ja-JP' || locale === 'zh-CN' || locale === 'en-US'
 }
 
 function canonicalizeTag(raw: string | undefined): string {
@@ -92,7 +93,8 @@ function canonicalizeTag(raw: string | undefined): string {
   const clean = raw.trim().split(/[.@]/)[0].replaceAll('_', '-')
   const low = clean.toLowerCase()
   if (low === 'auto') return 'auto'
-  if (low === 'zh' || low === 'zh-cn' || low === 'zh-hans' || low === 'zh-hans-cn') return 'zh-CN'
+	if (low === 'zh' || low === 'zh-cn' || low === 'zh-hans' || low === 'zh-hans-cn') return 'zh-CN'
+	if (low === 'ja' || low === 'ja-jp') return 'ja-JP'
   if (low === 'en' || low === 'en-us') return 'en-US'
   if (low === 'en-xa' || low === 'qps-ploc') return 'en-XA'
   const parts = clean.split('-').filter(Boolean)

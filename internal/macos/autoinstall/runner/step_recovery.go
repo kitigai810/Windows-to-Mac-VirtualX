@@ -312,6 +312,32 @@ func (r *Runner) stepOfflineTerminal(ctx context.Context, wd *Watchdog) error {
 		}
 	}
 
+	// Probe the exact offline helper path first. Preserve the REIMSHELP script
+	// flow unchanged when it exists; use online Recovery only on an explicit
+	// "No such file or directory" result, and pause on every ambiguous outcome.
+	if !r.cfg.SLAAccepted {
+		return r.pauseAndWaitResume(ctx, "sla_not_accepted", "Apple使用許諾への明示的な同意が未確認のため、インストーラを進めません", "")
+	}
+	if err := r.waitIfPaused(ctx); err != nil {
+		return err
+	}
+	if _, err := r.host.TypeText(ctx, r.cfg.VM, "ls -ld /Volumes/REIMSHELP/install.sh\n"); err != nil {
+		return err
+	}
+	probeText, err := r.waitTerminalUntil(ctx, 5, func(text string) bool {
+		return strings.Contains(text, "/Volumes/REIMSHELP/install.sh") ||
+			strings.Contains(strings.ToLower(text), "no such file or directory")
+	})
+	if err != nil {
+		return err
+	}
+	if strings.Contains(strings.ToLower(probeText), "no such file or directory") {
+		return r.stepOnlineRecoveryInstaller(ctx)
+	}
+	if !strings.Contains(probeText, "/Volumes/REIMSHELP/install.sh") {
+		return r.pauseAndWaitResume(ctx, "recovery_helper_probe_uncertain", "REIMSHELP/install.shの存在をTerminal OCRで確認できません。画面を確認してください", probeText)
+	}
+
 	// 3. Type REIMSHELP offline install command.
 	if err := r.waitIfPaused(ctx); err != nil {
 		return err

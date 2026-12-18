@@ -7,7 +7,7 @@ import { app, config, driver, host, i18n, installer, market, opencore, plugin, r
 /** A generated class as a plain data shape (no convertValues helper). */
 type Model<T> = Omit<T, 'convertValues'>
 
-export type BuiltinLocale = 'zh-CN' | 'en-US'
+export type BuiltinLocale = 'ja-JP' | 'zh-CN' | 'en-US'
 export type Locale = BuiltinLocale | (string & {})
 
 export type Config = Model<config.Config> & {

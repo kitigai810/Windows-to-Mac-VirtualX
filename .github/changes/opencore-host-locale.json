@@ -1,0 +1,7 @@
+{
+  "group": "improvements",
+  "order": 10,
+  "authors": ["VirtualX contributors"],
+  "zh": "Reims 新建 macOS 虚拟机的默认启动语言现在根据主机操作系统语言推断；日语使用正确的 OpenCore 值 ja:0。继续默认使用已知兼容 Tahoe 的 iMac20,1 SMBIOS。",
+  "en": "New Reims macOS VMs now infer the default boot language from the host OS locale; Japanese uses the correct OpenCore value ja:0. The known Tahoe-compatible iMac20,1 SMBIOS default is retained."
+}

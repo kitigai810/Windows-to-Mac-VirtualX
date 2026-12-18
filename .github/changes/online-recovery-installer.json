@@ -1,0 +1,9 @@
+{
+  "group": "improvements",
+  "order": 10,
+  "authors": [
+    "Nwflower"
+  ],
+  "zh": "Windows WinOCR 自动装机现在支持没有 REIMSHELP 离线介质的在线 macOS Recovery：先确认唯一且空白的内部物理磁盘，再通过安装器完成 macOS 安装；磁盘或 OCR 结果不明确时会暂停等待用户检查。",
+  "en": "Windows WinOCR auto-install now supports online macOS Recovery when REIMSHELP offline media is absent. It verifies a single blank internal physical disk before formatting, then advances through the macOS installer; ambiguous disk or OCR results pause for user review."
+}

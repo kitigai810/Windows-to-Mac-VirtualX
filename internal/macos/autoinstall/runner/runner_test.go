@@ -58,6 +58,7 @@ type mockHost struct {
 	lastPointer      image.Point
 	secretDotPoints  []image.Point
 	suppressMaskDots bool
+	commandOutputs   map[string]string
 }
 
 func (m *mockHost) advance() {
@@ -242,8 +243,27 @@ func (m *mockHost) KeyPress(_ context.Context, _, key string, mods ...string) er
 func (m *mockHost) TypeText(_ context.Context, _, text string) (int, error) {
 	m.mu.Lock()
 	m.typedTexts = append(m.typedTexts, text)
+	output := ""
+	probe := strings.Contains(text, "ls -ld /Volumes/REIMSHELP/install.sh")
+	if probe {
+		output = "/Volumes/REIMSHELP/install.sh"
+	}
+	if configured, ok := m.commandOutputs[strings.TrimSpace(text)]; ok {
+		output = configured
+	}
+	if probe || strings.Contains(text, "diskutil list") || strings.Contains(text, "diskutil eraseDisk") {
+		if output == "" {
+			output = "-bash-3.2#"
+		}
+		if len(m.screens) > 0 {
+			if m.screens[m.idx].rois == nil {
+				m.screens[m.idx].rois = make(map[string]vision.ROIScan)
+			}
+			m.screens[m.idx].rois["terminal"] = scanText(output+"\n-bash-3.2#", image.Rect(100, 100, 900, 300))
+		}
+	}
 	m.mu.Unlock()
-	if strings.Contains(text, "install.sh") {
+	if strings.Contains(text, "install.sh") && !probe {
 		m.advance()
 	}
 	return len(text), nil

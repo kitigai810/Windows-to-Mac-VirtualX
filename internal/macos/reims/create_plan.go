@@ -131,7 +131,7 @@ func BuildCreatePlan(in CreatePlanInput) (CreatePlan, error) {
 		AutoResolution:  autoResolution,
 		NetworkMode:     networkMode,
 		Network:         network,
-		GuestLang:       opencore.DefaultGuestLang(loc),
+		GuestLang:       opencore.DefaultGuestLangForHostOS(),
 		Displays:        1,
 		Borderless:      false,
 		Audio:           true,
